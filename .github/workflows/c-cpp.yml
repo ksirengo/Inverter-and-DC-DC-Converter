@@ -1,23 +1,44 @@
-name: C/C++ CI
+name: CI
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [main]
   pull_request:
-    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
-  build:
-
+  host-tests:
+    name: Host unit tests and simulation
     runs-on: ubuntu-latest
-
     steps:
-    - uses: actions/checkout@v4
-    - name: configure
-      run: ./configure
-    - name: make
-      run: make
-    - name: make check
-      run: make check
-    - name: make distcheck
-      run: make distcheck
+      - uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential
+
+      - name: Run tests
+        run: make test
+
+  firmware-syntax:
+    name: Firmware syntax check (C2000Ware headers)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential
+
+      - name: Fetch C2000Ware (headers only needed)
+        run: |
+          git clone --depth 1 https://github.com/TexasInstruments/c2000ware-core-sdk.git "$RUNNER_TEMP/C2000Ware"
+          ls "$RUNNER_TEMP/C2000Ware"
+
+      - name: Check hardware layer against DriverLib
+        run: bash tools/check_firmware_syntax.sh "$RUNNER_TEMP/C2000Ware"
